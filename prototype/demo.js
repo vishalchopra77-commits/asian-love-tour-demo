@@ -356,7 +356,7 @@ module.exports=function open(file){
 return module.exports})();
  function demoRequest(endpoint,options){
   const operation=()=>{
-   const input=JSON.parse(options.body),key='alt-preview-v1-'+input.women;
+   const input=JSON.parse(options.body),prefix=input.browsing?'alt-browse-v1-':'alt-preview-v1-',key=prefix+input.women;
    const stored=JSON.parse(localStorage.getItem(key)||'null');
    const old=stored&&Date.now()-stored.used<14400000?stored.data:null;
    const w=require('./workspace.cjs')(input.women,input.action==='wipe'?null:old);
@@ -384,7 +384,7 @@ return module.exports})();
     const value=w.snapshot(input.view);
     if(value.stage===4&&value.live&&!value.role&&!value.signedOut)value.pages=cms.published();
     localStorage.setItem(key,JSON.stringify({used:Date.now(),data:w.exportState()}));
-    if(input.action==='wipe')localStorage.removeItem('alt-preview-v1-'+!input.women);
+    if(input.action==='wipe')localStorage.removeItem(prefix+!input.women);
     return reply(200,value)
    }finally{w.close();cms.close()}
   };
@@ -405,7 +405,7 @@ const steps=['Start registration','Awaiting staff review','Account approved','Pr
 const lab=()=>`<div class="lab">Fictional demo · This browser only · No real messages or payments &nbsp; <a href="../#home">Website</a> <button data-act="reset">Reset demo</button></div>`;
 const header=()=>`<header class="site-head"><div class="wrap"><a href="#home" data-act="home" class="brand">${logo}</a><nav class="rack">${nav('Website','home',page==='home')}${nav('Member','directory',member.includes(page))}${nav('Admin','review',admin.includes(page))}${s.signedOut?nav('Sign in','login',false):s.stage&&!admin.includes(page)?nav('Sign out','signout',false):''}</nav></div></header>${lab()}`;
 const gate=()=>`<div class="gate" role="dialog" aria-label="Choose a view"><div class="gate-card">${logo}<span class="eyebrow">Real Love. Real People.</span><h2>Personal matchmaking for people ready for marriage.</h2><p>Choose the profiles you’d like to explore.</p><div class="gate-choices"><button class="g-man" data-act="men">I am a man<small>Looking for a wife</small></button><button class="g-woman" data-act="women">I am a woman<small>Looking for a husband</small></button></div><p class="note">Browser demo · Fictional examples · Adults 18+</p></div></div>`;
-function home(){return `<section class="hero"><div class="wrap hero-grid"><div class="stack"><span class="eyebrow">Asian Love Tour · Personal matchmaking</span><h1>Real Love.<span class="sun">Real People.</span></h1><p class="lead">${s.women?'Meet men who are ready for marriage and want to build a life together.':'Meet women in the Philippines who share your commitment to marriage.'}</p><p>Tell us what matters to you in a partner. Our team reviews each profile before other members can see it.</p><div class="rack">${s.signedOut?btn('Sign in','login','hot'):s.verification?.attempt?btn('Continue verification','resume','hot'):btn(s.stage?'View my application':'Start registration',s.stage?'application':'register','hot')}${btn('Switch perspective','welcome','soft')}</div><small>18+ only · Your full profile stays private</small></div><div><div class="tiles">${s.examples.map(p=>`<figure><img src="photo/${p.pic}.jpg" alt=""><figcaption>${p.name} · ${p.city}, ${p.code}</figcaption></figure>`).join('')}</div><center><small>Illustrative profiles</small></center></div></div></section><section class="wrap zone"><span class="eyebrow">How it works</span><h2>From registration to a private profile</h2><div class="cols">${[['Register once','Verify your email and mobile. Our team reviews your application.'],['Share your story','After approval and launch, complete your profile and choose what to share.'],['Explore privately','Browse members by city and save profiles to your private favourites.']].map(([h,t],i)=>`<div class="panel"><span class="eyebrow">0${i+1}</span><h3>${h}</h3><p>${t}</p></div>`).join('')}</div></section>`}
+function home(){return `<section class="hero"><div class="wrap hero-grid"><div class="stack"><span class="eyebrow">Asian Love Tour · Personal matchmaking</span><h1>Real Love.<span class="sun">Real People.</span></h1><p class="lead">${s.women?'Meet men who are ready for marriage and want to build a life together.':'Meet women in the Philippines who share your commitment to marriage.'}</p><p>Tell us what matters to you in a partner. Our team reviews each profile before other members can see it.</p><div class="rack">${s.signedOut?btn('Sign in','login','hot'):s.verification?.attempt?btn('Continue verification','resume','hot'):btn(s.stage?'View my application':'Start registration',s.stage?'application':'register','hot')}${btn('Switch perspective','welcome','soft')}</div><small>18+ only · Your full profile stays private</small></div><div><div class="tiles">${s.examples.map(p=>`<figure><a href="?browse=${s.women?'women':'men'}#profile-${(s.women?8:0)+s.examples.indexOf(p)}"><img src="photo/${p.pic}.jpg" alt=""><figcaption>${p.name} · ${p.city}, ${p.code}</figcaption></a></figure>`).join('')}</div><center><small>Illustrative profiles</small></center></div></div></section><section class="wrap zone"><span class="eyebrow">How it works</span><h2>From registration to a private profile</h2><div class="cols">${[['Register once','Verify your email and mobile. Our team reviews your application.'],['Share your story','After approval and launch, complete your profile and choose what to share.'],['Explore privately','Browse members by city and save profiles to your private favourites.']].map(([h,t],i)=>`<div class="panel"><span class="eyebrow">0${i+1}</span><h3>${h}</h3><p>${t}</p></div>`).join('')}</div></section>`}
 const member=['directory','saved','application','privacy','support','notifications'],admin=['review','content','safety','supportDesk','events'];
 const labels={content:'Member pages',directory:'Browse profiles',saved:'Favourites',application:'My profile',privacy:'Privacy',support:'Support',notifications:'Notifications',review:'Review queue',safety:'Reports',supportDesk:'Support inbox',events:'Activity log'};
 const symbols={
@@ -797,7 +797,7 @@ function editor(){
  <p id="cmsStatus" role="status">${status(record)} · Changes are saved separately from sample accounts on this browser.</p></div>`
 }
 async function editorial(operation,values={}){
- const r=await demoRequest('api/content',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({women:s.women,operation,...values})});
+ const r=await demoRequest('api/content',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({browsing,women:s.women,operation,...values})});
  if(!r.ok)throw Error(r.status===409?'This page changed elsewhere. Copy your edits and refresh before saving.':r.status===403?'Only the Super Admin preview can edit pages.':'Could not save. Check the title and content, then retry.');
  return r.json()
 }
@@ -896,7 +896,7 @@ async function sync(action='',fields={},next=page,women=s.women,quiet=false){
  root.setAttribute('aria-busy','true');
  try{
    const result=await demoRequest('api/v1',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({women,view:next==='content'?'review':next,version:s.revision,action,...fields})});
+     body:JSON.stringify({browsing,women,view:next==='content'?'review':next,version:s.revision,action,...fields})});
    if(!result.ok)throw Error(result.status);
    const value=await result.json();
    if(quiet&&s.revision===value.revision&&(page==='content'||JSON.stringify(s.pages)===JSON.stringify(value.pages)))return;
@@ -936,7 +936,7 @@ document.addEventListener('click',async e=>{
   return openWallet()
  }
  if(e.target.closest('.searchMembers')){e.preventDefault();return sync('',{},'directory')}
- const el=e.target.closest('[data-act]');if(!el)return;e.preventDefault();
+ const el=e.target.closest('[data-act]')||e.target.closest('.tile')?.querySelector('.cover');if(!el)return;e.preventDefault();
  const a=el.dataset.act,[cmd,id,n]=a.split('-'),p=data[+id];
  if(a==='removeClip'){clearClip();render();$('clipPicker')?.focus();return}
  if(cmd==='intro'&&p?.pic===15&&permitted(p)&&selectedProfile===p.id){
@@ -992,6 +992,7 @@ document.addEventListener('click',async e=>{
  const fields=a==='submit'?{name:$('alias').value,priority:$('values').value}:a==='signin'?{identifier:$('identifier').value,method:$('method').value}:{};
  pop.close();
  if(a==='close')return;
+ if(a==='home'){location.assign('../#home');return}
  if(a==='refresh')return sync();
  if(['home','welcome',...member,...admin].includes(a))return sync('',{},a);
  if(a==='men'||a==='women')return sync('',{},'home',a==='women');
@@ -1010,6 +1011,8 @@ document.addEventListener('click',async e=>{
  if(cmd==='send')modal('Report received','<p>Only the sample safety queue shows your report.</p>'+btn('Done','close'));
 });
 // Direct links select a view only. They never change an account or grant access.
+const browseMode=new URLSearchParams(location.search).get('browse');
+const browsing=['men','women'].includes(browseMode);
 const startView=location.hash.slice(1);
 window.addEventListener('hashchange',()=>{
  if(['#member-funds','#funds-preview'].includes(location.hash))return openWallet();
@@ -1028,12 +1031,14 @@ document.addEventListener('submit',async e=>{
  e.preventDefault();const query=e.target.querySelector('input').value;
  if(await sync('',{},'directory')){term=query;render();$('lookup')?.focus()}
 });
-s.women=localStorage.getItem('alt-aud')==='women';if(startView.startsWith('section-')){
+if(browsing)s.women=browseMode==='women';
+if(!browsing)s.women=localStorage.getItem('alt-aud')==='women';if(startView.startsWith('section-')){
  openSection(startView.slice(8));
 }else if(['funds-preview','member-funds'].includes(startView)){
  openWallet();
 }else if(/^profile-\d+$/.test(startView)){
- sync('',{},'directory').then(ok=>{
+ sync('',{},'directory').then(async ok=>{
+  if(ok&&browsing&&!s.stage&&!s.signedOut&&!s.verification?.attempt)ok=await sync('sample',{},'directory');
   const p=data[Number(startView.slice(8))];
   if(ok&&p&&permitted(p)){selectedProfile=p.id;history.replaceState(null,'','#'+startView);render()}
  });
